@@ -198,10 +198,13 @@ function rodar(etapa, titulo)
             $('voltar').disabled = !mostradas.length;
             if (acabou) {
                 $('etapa').textContent = `${titulo}: concluída`;
+                $('progresso').textContent = '█'.repeat(etapa.total);
                 $('pergunta').textContent = 'Etapa concluída.';
                 return $('proxima-etapa').focus();
             }
-            $('etapa').textContent = `${titulo}: ${mostradas.length + 1} de ${etapa.total}`;
+            const feitas = mostradas.length;
+            $('etapa').textContent = `${titulo}: ${feitas + 1} de ${etapa.total}`;
+            $('progresso').textContent = '█'.repeat(feitas) + '░'.repeat(etapa.total - feitas);
             $('pergunta').innerHTML = etapa.pergunta;
             $('terceira').textContent = etapa.terceira;
             desenhar($('original'), imagem.pixels);

@@ -5,33 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>oby: converter imagem</title>
 <link rel="stylesheet" href="estilo.css">
+<script src="ajustes.js"></script>
 <script type="module" src="converter.js"></script>
 </head>
 <body>
 
-<header>
+<header class="topo">
     <h1>oby</h1>
-    <p>converter uma imagem com o seu perfil</p>
+    <span class="status">conversor de imagens</span>
+    <div class="ajustes" role="group" aria-label="ajustes de leitura">
+        <button id="tema" class="secundario" title="alterna entre automático, claro e escuro">tema: auto</button>
+        <button id="menor" class="secundario" title="diminuir o texto" aria-label="diminuir o texto">A−</button>
+        <button id="maior" class="secundario" title="aumentar o texto" aria-label="aumentar o texto">A+</button>
+    </div>
+    <nav>
+        <a href="index.html">calibrar</a>
+        <a href="converter.html" aria-current="page">converter</a>
+        <a href="https://github.com/saulopz/oby">código</a>
+    </nav>
 </header>
 
 <main>
 <section>
-    <p>A imagem é processada no seu próprio navegador e não é enviada para lugar nenhum.</p>
-
     <fieldset>
-        <legend>1. Perfil</legend>
+        <legend>1. perfil</legend>
         <p><label>Carregar perfil (JSON): <input type="file" id="perfil" accept=".json,application/json"></label></p>
-        <p id="perfil-info" class="dica-esq"></p>
+        <p id="perfil-info" class="dica" style="text-align: left"></p>
 
         <div class="controles">
-            <label>tipo
+            <label><span class="rotulo">tipo</span>
                 <select id="tipo">
                     <option value="protan">protan</option>
                     <option value="deutan">deutan</option>
                     <option value="tritan">tritan</option>
                 </select>
             </label>
-            <label>modelo
+            <label><span class="rotulo">modelo</span>
                 <select id="modelo">
                     <option value="brettel">brettel</option>
                     <option value="vienot">vienot</option>
@@ -39,34 +48,38 @@
                     <option value="vischeck">vischeck</option>
                 </select>
             </label>
-            <label>severidade <output id="sev-valor">1.00</output>
+            <label><span class="rotulo">severidade <output id="sev-valor">1.00</output></span>
                 <input type="range" id="severidade" min="0" max="1" step="0.01" value="1">
             </label>
         </div>
     </fieldset>
 
     <fieldset>
-        <legend>2. Imagem</legend>
+        <legend>2. imagem</legend>
         <div id="soltar" class="soltar">
-            <p>Arraste uma imagem para cá, ou
-            <label class="botao-arquivo">escolha um arquivo<input type="file" id="imagem" accept="image/*" hidden></label></p>
+            Arraste uma imagem para cá, ou
+            <label class="botao-arquivo">escolha um arquivo<input type="file" id="imagem" accept="image/*" hidden></label>.
+            <p class="dica">A imagem é processada no seu navegador e não é enviada para lugar nenhum.</p>
         </div>
     </fieldset>
 </section>
 
 <section id="saida" class="largo" hidden>
-    <div class="par">
-        <figure><canvas id="original"></canvas><figcaption>original</figcaption></figure>
-        <figure><canvas id="simulada"></canvas><figcaption id="legenda"></figcaption></figure>
+    <div class="visor">
+        <div class="par">
+            <figure><canvas id="original"></canvas><figcaption>original</figcaption></figure>
+            <figure><canvas id="simulada"></canvas><figcaption id="legenda"></figcaption></figure>
+        </div>
     </div>
-    <p class="centro"><button id="baixar">baixar imagem simulada (PNG)</button></p>
+    <div class="botoes centro controles-teste">
+        <button id="baixar">baixar imagem simulada</button>
+    </div>
 </section>
-
-<p><a href="index.html">fazer a calibração</a></p>
 </main>
 
 <footer>
-    <p><a href="https://github.com/saulopz/oby">código-fonte, créditos e referências</a></p>
+    oby: tupi antigo para azul, verde e roxo, que a língua não separava.
+    Simulação baseada em Brettel et al. (1997), Viénot et al. (1999) e Machado et al. (2009).
 </footer>
 
 </body>

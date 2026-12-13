@@ -5,28 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>oby: calibração</title>
 <link rel="stylesheet" href="estilo.css">
+<script src="ajustes.js"></script>
 <script type="module" src="calibracao.js"></script>
 </head>
 <body>
 
-<header>
+<header class="topo">
     <h1>oby</h1>
-    <p>calibração da simulação de daltonismo</p>
+    <span class="status">terminal de calibração cromática</span>
+    <div class="ajustes" role="group" aria-label="ajustes de leitura">
+        <button id="tema" class="secundario" title="alterna entre automático, claro e escuro">tema: auto</button>
+        <button id="menor" class="secundario" title="diminuir o texto" aria-label="diminuir o texto">A−</button>
+        <button id="maior" class="secundario" title="aumentar o texto" aria-label="aumentar o texto">A+</button>
+    </div>
+    <nav>
+        <a href="index.html" aria-current="page">calibrar</a>
+        <a href="converter.html">converter</a>
+        <a href="https://github.com/saulopz/oby">código</a>
+    </nav>
 </header>
 
 <main>
 
 <section id="inicio">
-    <p>Este teste ajusta a simulação de daltonismo aos <b>seus</b> olhos.</p>
+    <div class="painel">
+        <h2>sobre o teste</h2>
+        <p>Este teste ajusta a simulação de daltonismo aos <b>seus</b> olhos.</p>
+        <p>Você vai ver uma imagem original no meio e duas versões, <b>A</b> e <b>B</b>, dos lados.
+        A cada rodada, escolhe uma delas. São umas 20 a 25 escolhas, uns 5 minutos.</p>
+        <p>No fim, você baixa um <b>perfil</b> (um arquivo JSON) que converte qualquer imagem
+        do jeito que você enxerga.</p>
+    </div>
 
-    <p>Você vai ver uma imagem original no meio e duas versões, <b>A</b> e <b>B</b>, dos lados.
-    A cada rodada, escolhe uma delas. São umas 20 a 25 escolhas, uns 5 minutos.</p>
-
-    <p>No fim, você baixa um <b>perfil</b> (um arquivo JSON) que o programa <code>oby</code>
-    usa para converter qualquer imagem do jeito que você enxerga.</p>
-
-    <div class="aviso">
-        <p><b>Antes de começar:</b></p>
+    <div class="painel">
+        <h2>antes de começar</h2>
         <ul>
             <li>Desligue o <b>modo noturno</b> ou filtro de luz azul. Ele muda as cores da tela inteira.</li>
             <li>Use o brilho da tela no normal e evite luz forte batendo nela.</li>
@@ -35,84 +47,96 @@
     </div>
 
     <fieldset>
-        <legend>Você sabe o seu tipo de daltonismo?</legend>
+        <legend>você sabe o seu tipo de daltonismo?</legend>
         <label><input type="radio" name="tipo" value="protan"> protan (dificuldade com vermelhos)</label>
         <label><input type="radio" name="tipo" value="deutan"> deutan (dificuldade com verdes)</label>
         <label><input type="radio" name="tipo" value="tritan"> tritan (dificuldade com azuis e amarelos)</label>
         <label><input type="radio" name="tipo" value="" checked> não sei (o teste tenta descobrir)</label>
     </fieldset>
 
-    <button id="comecar">começar</button>
-    <p>Já tem um perfil? <a href="converter.html">Converter uma imagem</a>.</p>
+    <div class="botoes">
+        <button id="comecar">começar</button>
+        <span>Já tem um perfil? <a href="converter.html">Converter uma imagem</a>.</span>
+    </div>
     <p id="erro" class="erro" hidden></p>
 </section>
 
 <section id="transicao" hidden>
-    <h2 id="trans-titulo"></h2>
-    <p id="trans-texto"></p>
-    <button id="continuar">continuar</button>
+    <div class="painel">
+        <h2 id="trans-titulo"></h2>
+        <p id="trans-texto"></p>
+        <button id="continuar">continuar</button>
+    </div>
 </section>
 
-<section id="teste" hidden>
+<section id="teste" class="largo" hidden>
     <p id="etapa" class="etapa"></p>
+    <p id="progresso" class="progresso" aria-hidden="true"></p>
     <p id="pergunta" class="pergunta"></p>
 
-    <div id="fim-etapa" hidden>
-        <p>Se quiser corrigir a última escolha, use <b>voltar</b>.</p>
-        <button id="proxima-etapa">continuar</button>
+    <div class="visor">
+        <div id="fim-etapa" hidden>
+            <p>Se quiser corrigir a última escolha, use <b>voltar</b>.</p>
+            <button id="proxima-etapa">continuar</button>
+        </div>
+
+        <div id="rodada" class="trio">
+            <figure>
+                <canvas id="a"></canvas>
+                <button id="escolher-a">A</button>
+            </figure>
+            <figure class="original">
+                <canvas id="original"></canvas>
+                <figcaption>original</figcaption>
+            </figure>
+            <figure>
+                <canvas id="b"></canvas>
+                <button id="escolher-b">B</button>
+            </figure>
+        </div>
     </div>
 
-    <div id="rodada" class="trio">
-        <figure>
-            <canvas id="a"></canvas>
-            <button id="escolher-a">A</button>
-        </figure>
-        <figure class="original">
-            <canvas id="original"></canvas>
-            <figcaption>original</figcaption>
-        </figure>
-        <figure>
-            <canvas id="b"></canvas>
-            <button id="escolher-b">B</button>
-        </figure>
-    </div>
-
-    <p class="centro">
-        <button id="voltar" class="secundario">↶ voltar</button>
+    <div class="botoes centro controles-teste">
+        <button id="voltar" class="secundario">voltar</button>
         <button id="terceira" class="secundario"></button>
-    </p>
+    </div>
     <p class="dica">Teclado: <kbd>←</kbd> escolhe A, <kbd>→</kbd> escolhe B, <kbd>↓</kbd> ou espaço para a terceira opção, <kbd>Backspace</kbd> volta.</p>
 </section>
 
-<section id="resultado" hidden>
-    <h2>Seu perfil</h2>
-    <dl>
-        <dt>tipo</dt>       <dd id="res-tipo"></dd>
-        <dt>modelo</dt>     <dd id="res-modelo"></dd>
-        <dt>severidade</dt> <dd id="res-severidade"></dd>
-    </dl>
-    <p id="res-nota" class="aviso" hidden></p>
+<section id="resultado" class="largo" hidden>
+    <div class="painel" style="max-width: 820px">
+        <h2>seu perfil</h2>
+        <dl>
+            <dt>tipo</dt>       <dd id="res-tipo"></dd>
+            <dt>modelo</dt>     <dd id="res-modelo"></dd>
+            <dt>severidade</dt> <dd id="res-severidade"></dd>
+        </dl>
+        <p id="res-nota" class="aviso" hidden></p>
 
-    <p>
-        <button id="baixar">baixar perfil (JSON)</button>
-        <button id="refazer" class="secundario">refazer o teste</button>
-    </p>
-    <p><a href="converter.html">aplicar este perfil a uma imagem sua</a></p>
+        <div class="botoes">
+            <button id="baixar">baixar perfil</button>
+            <button id="refazer" class="secundario">refazer o teste</button>
+            <a href="converter.html">aplicar a uma imagem sua</a>
+        </div>
 
-    <details>
-        <summary>ver o conteúdo do perfil</summary>
-        <pre id="res-json"></pre>
-    </details>
+        <details>
+            <summary>conteúdo do perfil</summary>
+            <pre id="res-json"></pre>
+        </details>
+    </div>
 
-    <h2>Original e simulação com o seu perfil</h2>
+    <h2>original e simulação com o seu perfil</h2>
     <p>Em cada par, a original está à esquerda. Se o perfil estiver bom, os dois lados devem parecer iguais para você.</p>
-    <div id="galeria" class="galeria"></div>
+    <div class="visor">
+        <div id="galeria" class="galeria"></div>
+    </div>
 </section>
 
 </main>
 
 <footer>
-    <p><a href="https://github.com/saulopz/oby">código-fonte, créditos e referências</a></p>
+    oby: tupi antigo para azul, verde e roxo, que a língua não separava.
+    Simulação baseada em Brettel et al. (1997), Viénot et al. (1999) e Machado et al. (2009).
 </footer>
 
 </body>
