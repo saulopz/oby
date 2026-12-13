@@ -71,7 +71,8 @@ function simular(pixels, params)
 
 // ---------------------------------------------------------------- etapas
 // Cada etapa: proxima() devolve a próxima tentativa (ou null ao terminar),
-// responder(escolha) recebe 'a', 'b' ou 'nenhuma'.
+// responder(escolha) recebe 'a', 'b' ou 'nenhuma', e desfazer() devolve a
+// tentativa pendente e anula a última resposta, que volta a ser a atual.
 
 // Torneio entre opções: vence a que mais parece com a original.
 function torneio({ opcoes, repeticoes, params, pergunta, terceira })
@@ -83,8 +84,14 @@ function torneio({ opcoes, repeticoes, params, pergunta, terceira })
                 pares.push(r % 2 ? [opcoes[j], opcoes[i]] : [opcoes[i], opcoes[j]]);
 
     const votos = Object.fromEntries(opcoes.map(o => [o, 0]));
-    const fila = embaralhar(pares);
+    const fila = embaralhar(pares), respondidas = [];
     let atual = null;
+
+    const votar = ([a, b], escolha, peso) => {
+        if (escolha === 'a') votos[a] += peso;
+        else if (escolha === 'b') votos[b] += peso;
+        else { votos[a] += peso / 2; votos[b] += peso / 2; }
+    };
 
     return {
         pergunta, terceira, total: fila.length,
@@ -93,9 +100,14 @@ function torneio({ opcoes, repeticoes, params, pergunta, terceira })
             return atual && { a: params(atual[0]), b: params(atual[1]), rotulo: atual };
         },
         responder(escolha) {
-            if (escolha === 'a') votos[atual[0]] += 1;
-            else if (escolha === 'b') votos[atual[1]] += 1;
-            else { votos[atual[0]] += 0.5; votos[atual[1]] += 0.5; }
+            votar(atual, escolha, 1);
+            respondidas.push([atual, escolha]);
+        },
+        desfazer() {
+            if (atual) fila.unshift(atual);
+            const [par, escolha] = respondidas.pop();
+            votar(par, escolha, -1);
+            atual = par;
         },
         // Em caso de empate, vale a ordem de 'opcoes' (a primeira é a preferida)
         vencedor: () => opcoes.reduce((m, o) => votos[o] > votos[m] ? o : m),
@@ -108,7 +120,7 @@ function torneio({ opcoes, repeticoes, params, pergunta, terceira })
 function escada({ type, model })
 {
     let s = 0.5, passo = 0.25, direcao = 0, feitas = 0, atual = null;
-    const historico = [];
+    const historico = [], anteriores = [];
 
     return {
         pergunta: 'Qual das duas é <b>diferente</b> da original?',
@@ -123,12 +135,18 @@ function escada({ type, model })
                                : { a: null, b: sim, rotulo: ['original', s] };
         },
         responder(escolha) {
+            anteriores.push({ s, passo, direcao, atual });
             const viu = escolha === atual;
             historico.push({ severidade: s, viu });
             const nova = viu ? -1 : 1;
             if (direcao && nova !== direcao) passo /= 2;
             direcao = nova;
             s = Math.min(1, Math.max(0, s + nova * passo));
+        },
+        desfazer() {
+            feitas--;
+            ({ s, passo, direcao, atual } = anteriores.pop());
+            historico.pop();
         },
         // Média das últimas severidades, onde a escada já se estabilizou
         resultado() {
@@ -144,8 +162,18 @@ let imagens = [], fila = [], registro = [];
 
 function mostrar(secao)
 {
-    for (const s of ['inicio', 'teste', 'resultado'])
+    for (const s of ['inicio', 'transicao', 'teste', 'resultado'])
         $(s).hidden = s !== secao;
+}
+
+// Explica a etapa que vai começar e espera a pessoa clicar em continuar.
+function explicar(titulo, texto)
+{
+    mostrar('transicao');
+    $('trans-titulo').textContent = titulo;
+    $('trans-texto').innerHTML = texto;
+    $('continuar').focus();
+    return new Promise(ok => $('continuar').onclick = () => { mostrar('teste'); ok(); });
 }
 
 function desenhar(canvas, pixels)
@@ -159,18 +187,21 @@ function desenhar(canvas, pixels)
 function rodar(etapa, titulo)
 {
     return new Promise(fim => {
-        let n = 0, tentativa = null, imagem = null;
+        let tentativa = null, imagem = null;
+        const mostradas = []; // tentativas já respondidas nesta etapa, para voltar
 
-        const avancar = () => {
-            tentativa = etapa.proxima();
-            if (!tentativa) {
-                document.onkeydown = null;
-                return fim(etapa);
+        // Mostra a tentativa atual ou, se a etapa acabou, o aviso de fim
+        const exibir = () => {
+            const acabou = !tentativa;
+            $('rodada').hidden = $('terceira').hidden = acabou;
+            $('fim-etapa').hidden = !acabou;
+            $('voltar').disabled = !mostradas.length;
+            if (acabou) {
+                $('etapa').textContent = `${titulo}: concluída`;
+                $('pergunta').textContent = 'Etapa concluída.';
+                return $('proxima-etapa').focus();
             }
-            if (!fila.length) fila = embaralhar(imagens);
-            imagem = fila.shift();
-            n++;
-            $('etapa').textContent = `${titulo}: ${n} de ${etapa.total}`;
+            $('etapa').textContent = `${titulo}: ${mostradas.length + 1} de ${etapa.total}`;
             $('pergunta').innerHTML = etapa.pergunta;
             $('terceira').textContent = etapa.terceira;
             desenhar($('original'), imagem.pixels);
@@ -178,17 +209,43 @@ function rodar(etapa, titulo)
             desenhar($('b'), simular(imagem.pixels, tentativa.b));
         };
 
+        const avancar = () => {
+            tentativa = etapa.proxima();
+            if (tentativa) {
+                if (!fila.length) fila = embaralhar(imagens);
+                imagem = fila.shift();
+            }
+            exibir();
+        };
+
         const responder = escolha => {
+            if (!tentativa) return;
             registro.push({ etapa: titulo, imagem: imagem.nome,
                             a: tentativa.rotulo[0], b: tentativa.rotulo[1], escolha });
+            mostradas.push({ tentativa, imagem });
             etapa.responder(escolha);
             avancar();
+        };
+
+        const voltar = () => {
+            if (!mostradas.length) return;
+            if (tentativa) fila.unshift(imagem); // a imagem pendente volta para a fila
+            etapa.desfazer();
+            registro.pop();
+            ({ tentativa, imagem } = mostradas.pop());
+            exibir();
         };
 
         $('escolher-a').onclick = () => responder('a');
         $('escolher-b').onclick = () => responder('b');
         $('terceira').onclick = () => responder('nenhuma');
+        $('voltar').onclick = voltar;
+        $('proxima-etapa').onclick = () => {
+            document.onkeydown = null;
+            fim(etapa);
+        };
         document.onkeydown = e => {
+            if (e.key === 'Backspace') { e.preventDefault(); return voltar(); }
             const tecla = { ArrowLeft: 'a', a: 'a', ArrowRight: 'b', b: 'b', ArrowDown: 'nenhuma', ' ': 'nenhuma' }[e.key];
             if (tecla) { e.preventDefault(); responder(tecla); }
         };
@@ -198,11 +255,14 @@ function rodar(etapa, titulo)
 
 async function calibrar(tipoInformado)
 {
-    mostrar('teste');
     registro = [];
 
     let type = tipoInformado, nota = '';
     if (!type) {
+        await explicar('Etapa: tipo',
+            'A e B são simulações de tipos diferentes de daltonismo. ' +
+            'Escolha a que parece <b>mais igual</b> à original. ' +
+            'Se nenhuma parecer igual, use o botão "nenhuma parece igual".');
         const t = await rodar(torneio({
             opcoes: ['protan', 'deutan', 'tritan'], repeticoes: 2,
             params: tipo => ({ type: tipo, model: 'brettel' }),
@@ -218,6 +278,9 @@ async function calibrar(tipoInformado)
 
     let model = 'brettel';
     if (type !== 'tritan') { // vienot e machado são imprecisos para tritan
+        await explicar('Etapa: modelo',
+            'A e B são simulações feitas com modelos matemáticos diferentes. ' +
+            'Escolha a que parece <b>mais igual</b> à original.');
         const m = await rodar(torneio({
             opcoes: ['brettel', 'vienot', 'machado'], repeticoes: 3,
             params: modelo => ({ type, model: modelo }),
@@ -227,6 +290,10 @@ async function calibrar(tipoInformado)
         model = m.vencedor();
     }
 
+    await explicar('Etapa: severidade',
+        '<b>Atenção: a pergunta muda.</b> Agora uma das duas é cópia exata da original, ' +
+        'e a outra foi alterada. Escolha a que é <b>diferente</b>. ' +
+        'Se não vir diferença nenhuma, use "não vejo diferença": não chute.');
     const s = await rodar(escada({ type, model }), 'Severidade');
 
     terminar({

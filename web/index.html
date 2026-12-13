@@ -46,11 +46,22 @@
     <p id="erro" class="erro" hidden></p>
 </section>
 
+<section id="transicao" hidden>
+    <h2 id="trans-titulo"></h2>
+    <p id="trans-texto"></p>
+    <button id="continuar">continuar</button>
+</section>
+
 <section id="teste" hidden>
     <p id="etapa" class="etapa"></p>
     <p id="pergunta" class="pergunta"></p>
 
-    <div class="trio">
+    <div id="fim-etapa" hidden>
+        <p>Se quiser corrigir a última escolha, use <b>voltar</b>.</p>
+        <button id="proxima-etapa">continuar</button>
+    </div>
+
+    <div id="rodada" class="trio">
         <figure>
             <canvas id="a"></canvas>
             <button id="escolher-a">A</button>
@@ -65,8 +76,11 @@
         </figure>
     </div>
 
-    <p class="centro"><button id="terceira" class="secundario"></button></p>
-    <p class="dica">Teclado: <kbd>←</kbd> escolhe A, <kbd>→</kbd> escolhe B, <kbd>↓</kbd> ou espaço para a terceira opção.</p>
+    <p class="centro">
+        <button id="voltar" class="secundario">↶ voltar</button>
+        <button id="terceira" class="secundario"></button>
+    </p>
+    <p class="dica">Teclado: <kbd>←</kbd> escolhe A, <kbd>→</kbd> escolhe B, <kbd>↓</kbd> ou espaço para a terceira opção, <kbd>Backspace</kbd> volta.</p>
 </section>
 
 <section id="resultado" hidden>

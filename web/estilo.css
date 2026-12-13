@@ -16,6 +16,7 @@
 }
 
 body { margin: 0; }
+[hidden] { display: none !important; }
 
 header, main, footer {
     max-width: 1560px;
@@ -103,3 +104,5 @@ pre {
 .galeria canvas { width: 100%; height: auto; }
 
 footer { padding: 32px 24px; color: var(--suave); }
+
+#fim-etapa { text-align: center; }
