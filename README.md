@@ -251,6 +251,8 @@ Partes de terceiros mantêm as suas próprias licenças:
 - As constantes dos modelos são dados publicados pelos autores citados em **Créditos**.
 
 > *Information wants to be free.*
+>
+> Stewart Brand, na primeira Hackers Conference (1984). A fala completa era uma tensão: a informação quer ser cara, porque é valiosa, e quer ser livre, porque distribuí-la custa cada vez menos. A segunda metade virou lema da cultura hacker e do software livre.
 
 ## Histórico
 
