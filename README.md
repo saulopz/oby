@@ -252,7 +252,7 @@ Partes de terceiros mantêm as suas próprias licenças:
 
 > *Information wants to be free.*
 >
-> Stewart Brand, na primeira Hackers Conference (1984). A fala completa era uma tensão: a informação quer ser cara, porque é valiosa, e quer ser livre, porque distribuí-la custa cada vez menos. A segunda metade virou lema da cultura hacker e do software livre.
+> Stewart Brand, respondendo a Steve Wozniak na primeira Hackers Conference (1984). A fala completa era uma tensão: a informação quer ser cara, porque é valiosa, e quer ser livre, porque distribuí-la custa cada vez menos. A segunda metade virou lema da cultura hacker e do software livre. A transcrição está em [*Information wants to be free*, na Wikipédia](https://en.wikipedia.org/wiki/Information_wants_to_be_free).
 
 ## Histórico
 
