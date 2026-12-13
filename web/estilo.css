@@ -1,0 +1,105 @@
+/*
+ * Interface em tons de cinza neutro, de propósito: cores em volta das imagens
+ * mudam a percepção das cores dentro delas (contraste simultâneo).
+ * Nada na interface depende de cor para ser entendido.
+ */
+
+:root {
+    --fundo: #575757;
+    --painel: #474747;
+    --texto: #f0f0f0;
+    --suave: #c8c8c8;
+    --borda: #8a8a8a;
+    font: 18px/1.6 system-ui, sans-serif;
+    color: var(--texto);
+    background: var(--fundo);
+}
+
+body { margin: 0; }
+
+header, main, footer {
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+header { padding-top: 16px; }
+header h1 { margin: 0; font-size: 2.2rem; letter-spacing: 0.08em; }
+header p { margin: 0 0 16px; color: var(--suave); }
+
+section { max-width: 760px; }
+#teste { max-width: none; }
+
+a { color: var(--texto); }
+
+.aviso {
+    background: var(--painel);
+    border-left: 6px solid var(--texto);
+    padding: 8px 20px;
+}
+
+fieldset { border: 1px solid var(--borda); margin: 24px 0; }
+fieldset label { display: block; padding: 4px 0; cursor: pointer; }
+
+button {
+    font: inherit;
+    font-weight: bold;
+    padding: 10px 28px;
+    color: #202020;
+    background: var(--texto);
+    border: 2px solid var(--texto);
+    border-radius: 6px;
+    cursor: pointer;
+}
+button:hover, button:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
+button:disabled { opacity: 0.6; cursor: wait; }
+button.secundario { color: var(--texto); background: transparent; }
+
+.erro { font-weight: bold; }
+.etapa { color: var(--suave); margin-bottom: 0; }
+.pergunta { font-size: 1.4rem; margin-top: 0; }
+.centro { text-align: center; }
+.dica { text-align: center; color: var(--suave); font-size: 0.9rem; }
+
+kbd {
+    border: 1px solid var(--borda);
+    border-radius: 4px;
+    padding: 0 6px;
+}
+
+/* A | original | B, lado a lado; em telas estreitas, a original vem primeiro */
+.trio {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+.trio figure { margin: 0; text-align: center; }
+.trio canvas { width: 100%; height: auto; display: block; }
+.trio button { margin-top: 10px; min-width: 50%; font-size: 1.3rem; }
+.trio .original figcaption { margin-top: 10px; padding: 10px; color: var(--suave); }
+
+@media (max-width: 900px) {
+    .trio { grid-template-columns: 1fr 1fr; }
+    .trio .original { grid-column: 1 / -1; order: -1; max-width: 480px; justify-self: center; }
+}
+
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 24px; }
+dt { color: var(--suave); }
+dd { margin: 0; font-weight: bold; }
+
+pre {
+    background: var(--painel);
+    padding: 12px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+}
+
+.galeria {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 12px;
+}
+.galeria canvas { width: 100%; height: auto; }
+
+footer { padding: 32px 24px; color: var(--suave); }

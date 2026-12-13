@@ -1,0 +1,299 @@
+/*
+ * calibracao.js: teste de escolha forçada (A ou B) que gera o perfil.
+ *
+ * Etapas:
+ *   tipo        (só se a pessoa não souber) protan x deutan x tritan:
+ *               qual simulação parece mais com a original?
+ *   modelo      brettel x vienot x machado, mesma pergunta
+ *   severidade  uma das imagens é cópia da original, a outra é simulada:
+ *               qual é diferente? Uma escada (staircase) encontra a
+ *               simulação mais forte que a pessoa não distingue da original.
+ */
+import { simulator } from './oby.js';
+import { carta, grafico } from './geradas.js';
+
+const FOTOS = ['morangos', 'flores_vermelhas', 'cataventos', 'flor_malva', 'lavanda',
+               'morango_silvestre', 'crepusculo', 'uvas_verdes', 'maos'];
+const LARGURA = 480;              // as imagens são reduzidas para caber lado a lado
+const PASSOS_SEVERIDADE = 10;
+
+const $ = id => document.getElementById(id);
+
+const embaralhar = lista => {
+    const v = [...lista];
+    for (let i = v.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [v[i], v[j]] = [v[j], v[i]];
+    }
+    return v;
+};
+
+// ---------------------------------------------------------------- imagens
+
+function reduzir(fonte)
+{
+    const c = document.createElement('canvas');
+    c.width = LARGURA;
+    c.height = Math.round(fonte.height * LARGURA / fonte.width);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(fonte, 0, 0, c.width, c.height);
+    return ctx.getImageData(0, 0, c.width, c.height);
+}
+
+function carregarFoto(nome)
+{
+    return new Promise((ok, falha) => {
+        const img = new Image();
+        img.onload = () => ok({ nome, pixels: reduzir(img) });
+        img.onerror = () => falha(new Error(`não consegui abrir imagens/${nome}.jpg`));
+        img.src = `imagens/${nome}.jpg`;
+    });
+}
+
+async function carregarImagens()
+{
+    const fotos = await Promise.all(FOTOS.map(carregarFoto));
+    const geradas = [['carta', carta], ['grafico', grafico]].map(([nome, desenhar]) => {
+        const c = document.createElement('canvas');
+        desenhar(c);
+        return { nome, pixels: reduzir(c) };
+    });
+    return [...fotos, ...geradas];
+}
+
+// Cópia simulada de uma imagem; sem parâmetros, cópia exata.
+function simular(pixels, params)
+{
+    const copia = new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height);
+    if (params) simulator(params)(copia.data);
+    return copia;
+}
+
+// ---------------------------------------------------------------- etapas
+// Cada etapa: proxima() devolve a próxima tentativa (ou null ao terminar),
+// responder(escolha) recebe 'a', 'b' ou 'nenhuma'.
+
+// Torneio entre opções: vence a que mais parece com a original.
+function torneio({ opcoes, repeticoes, params, pergunta, terceira })
+{
+    const pares = [];
+    for (let i = 0; i < opcoes.length; i++)
+        for (let j = i + 1; j < opcoes.length; j++)
+            for (let r = 0; r < repeticoes; r++)
+                pares.push(r % 2 ? [opcoes[j], opcoes[i]] : [opcoes[i], opcoes[j]]);
+
+    const votos = Object.fromEntries(opcoes.map(o => [o, 0]));
+    const fila = embaralhar(pares);
+    let atual = null;
+
+    return {
+        pergunta, terceira, total: fila.length,
+        proxima() {
+            atual = fila.shift() ?? null;
+            return atual && { a: params(atual[0]), b: params(atual[1]), rotulo: atual };
+        },
+        responder(escolha) {
+            if (escolha === 'a') votos[atual[0]] += 1;
+            else if (escolha === 'b') votos[atual[1]] += 1;
+            else { votos[atual[0]] += 0.5; votos[atual[1]] += 0.5; }
+        },
+        // Em caso de empate, vale a ordem de 'opcoes' (a primeira é a preferida)
+        vencedor: () => opcoes.reduce((m, o) => votos[o] > votos[m] ? o : m),
+        votos,
+    };
+}
+
+// Escada: acertou qual é a diferente, a severidade desce; senão, sobe.
+// O passo cai pela metade a cada inversão de direção.
+function escada({ type, model })
+{
+    let s = 0.5, passo = 0.25, direcao = 0, feitas = 0, atual = null;
+    const historico = [];
+
+    return {
+        pergunta: 'Qual das duas é <b>diferente</b> da original?',
+        terceira: 'não vejo diferença',
+        total: PASSOS_SEVERIDADE,
+        proxima() {
+            if (feitas++ >= PASSOS_SEVERIDADE) return null;
+            const simuladaEmA = Math.random() < 0.5;
+            const sim = { type, model, severity: s };
+            atual = simuladaEmA ? 'a' : 'b';
+            return simuladaEmA ? { a: sim, b: null, rotulo: [s, 'original'] }
+                               : { a: null, b: sim, rotulo: ['original', s] };
+        },
+        responder(escolha) {
+            const viu = escolha === atual;
+            historico.push({ severidade: s, viu });
+            const nova = viu ? -1 : 1;
+            if (direcao && nova !== direcao) passo /= 2;
+            direcao = nova;
+            s = Math.min(1, Math.max(0, s + nova * passo));
+        },
+        // Média das últimas severidades, onde a escada já se estabilizou
+        resultado() {
+            const fim = historico.slice(-4).map(h => h.severidade);
+            return Math.round(100 * fim.reduce((a, b) => a + b, 0) / fim.length) / 100;
+        },
+    };
+}
+
+// ---------------------------------------------------------------- interface
+
+let imagens = [], fila = [], registro = [];
+
+function mostrar(secao)
+{
+    for (const s of ['inicio', 'teste', 'resultado'])
+        $(s).hidden = s !== secao;
+}
+
+function desenhar(canvas, pixels)
+{
+    canvas.width = pixels.width;
+    canvas.height = pixels.height;
+    canvas.getContext('2d').putImageData(pixels, 0, 0);
+}
+
+// Roda uma etapa até o fim; devolve a etapa para leitura do resultado.
+function rodar(etapa, titulo)
+{
+    return new Promise(fim => {
+        let n = 0, tentativa = null, imagem = null;
+
+        const avancar = () => {
+            tentativa = etapa.proxima();
+            if (!tentativa) {
+                document.onkeydown = null;
+                return fim(etapa);
+            }
+            if (!fila.length) fila = embaralhar(imagens);
+            imagem = fila.shift();
+            n++;
+            $('etapa').textContent = `${titulo}: ${n} de ${etapa.total}`;
+            $('pergunta').innerHTML = etapa.pergunta;
+            $('terceira').textContent = etapa.terceira;
+            desenhar($('original'), imagem.pixels);
+            desenhar($('a'), simular(imagem.pixels, tentativa.a));
+            desenhar($('b'), simular(imagem.pixels, tentativa.b));
+        };
+
+        const responder = escolha => {
+            registro.push({ etapa: titulo, imagem: imagem.nome,
+                            a: tentativa.rotulo[0], b: tentativa.rotulo[1], escolha });
+            etapa.responder(escolha);
+            avancar();
+        };
+
+        $('escolher-a').onclick = () => responder('a');
+        $('escolher-b').onclick = () => responder('b');
+        $('terceira').onclick = () => responder('nenhuma');
+        document.onkeydown = e => {
+            const tecla = { ArrowLeft: 'a', a: 'a', ArrowRight: 'b', b: 'b', ArrowDown: 'nenhuma', ' ': 'nenhuma' }[e.key];
+            if (tecla) { e.preventDefault(); responder(tecla); }
+        };
+        avancar();
+    });
+}
+
+async function calibrar(tipoInformado)
+{
+    mostrar('teste');
+    registro = [];
+
+    let type = tipoInformado, nota = '';
+    if (!type) {
+        const t = await rodar(torneio({
+            opcoes: ['protan', 'deutan', 'tritan'], repeticoes: 2,
+            params: tipo => ({ type: tipo, model: 'brettel' }),
+            pergunta: 'Qual das duas parece <b>mais igual</b> à original?',
+            terceira: 'nenhuma parece igual',
+        }), 'Tipo');
+        type = t.vencedor();
+        const nenhuma = registro.filter(r => r.escolha === 'nenhuma').length;
+        if (nenhuma > t.total / 2)
+            nota = 'Na maioria das vezes, nenhuma simulação pareceu igual à original. ' +
+                   'Isso sugere que você não tem uma dicromacia; a severidade abaixo deve indicar o quanto.';
+    }
+
+    let model = 'brettel';
+    if (type !== 'tritan') { // vienot e machado são imprecisos para tritan
+        const m = await rodar(torneio({
+            opcoes: ['brettel', 'vienot', 'machado'], repeticoes: 3,
+            params: modelo => ({ type, model: modelo }),
+            pergunta: 'Qual das duas parece <b>mais igual</b> à original?',
+            terceira: 'não vejo diferença',
+        }), 'Modelo');
+        model = m.vencedor();
+    }
+
+    const s = await rodar(escada({ type, model }), 'Severidade');
+
+    terminar({
+        oby: 1,
+        type, model, severity: s.resultado(),
+        calibration: {
+            date: new Date().toISOString(),
+            typeInformed: Boolean(tipoInformado),
+            trials: registro.length,
+            choices: registro,
+        },
+    }, nota);
+}
+
+// ---------------------------------------------------------------- resultado
+
+const NOMES = { protan: 'protan (cone L, "vermelho")', deutan: 'deutan (cone M, "verde")',
+                tritan: 'tritan (cone S, "azul")' };
+
+function terminar(perfil, nota)
+{
+    mostrar('resultado');
+    $('res-tipo').textContent = NOMES[perfil.type] + (nota ? ', indício fraco' : '');
+    $('res-modelo').textContent = perfil.model;
+    $('res-severidade').textContent = perfil.severity.toFixed(2);
+    $('res-nota').textContent = nota;
+    $('res-nota').hidden = !nota;
+    $('res-json').textContent = JSON.stringify({ ...perfil, calibration: { ...perfil.calibration, choices: '…' } }, null, 2);
+
+    $('baixar').onclick = () => {
+        const blob = new Blob([JSON.stringify(perfil, null, 2) + '\n'], { type: 'application/json' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `oby-perfil-${perfil.type}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    };
+
+    // Demonstração: a original e o seu perfil, lado a lado, em todas as imagens
+    const params = { type: perfil.type, model: perfil.model, severity: perfil.severity };
+    const galeria = $('galeria');
+    galeria.replaceChildren();
+    for (const { pixels } of imagens) {
+        for (const p of [null, params]) {
+            const c = document.createElement('canvas');
+            desenhar(c, simular(pixels, p));
+            galeria.append(c);
+        }
+    }
+}
+
+// ---------------------------------------------------------------- início
+
+$('comecar').onclick = async () => {
+    const tipo = document.querySelector('input[name=tipo]:checked').value || null;
+    $('comecar').disabled = true;
+    $('comecar').textContent = 'carregando imagens…';
+    try {
+        if (!imagens.length) imagens = await carregarImagens();
+        await calibrar(tipo);
+    } catch (erro) {
+        $('erro').textContent = erro.message;
+        $('erro').hidden = false;
+    } finally {
+        $('comecar').disabled = false;
+        $('comecar').textContent = 'começar';
+    }
+};
+
+$('refazer').onclick = () => mostrar('inicio');

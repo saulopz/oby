@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oby: calibração</title>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="calibracao.js"></script>
+</head>
+<body>
+
+<header>
+    <h1>oby</h1>
+    <p>calibração da simulação de daltonismo</p>
+</header>
+
+<main>
+
+<section id="inicio">
+    <p>Este teste ajusta a simulação de daltonismo aos <b>seus</b> olhos.</p>
+
+    <p>Você vai ver uma imagem original no meio e duas versões, <b>A</b> e <b>B</b>, dos lados.
+    A cada rodada, escolhe uma delas. São umas 20 a 25 escolhas, uns 5 minutos.</p>
+
+    <p>No fim, você baixa um <b>perfil</b> (um arquivo JSON) que o programa <code>oby</code>
+    usa para converter qualquer imagem do jeito que você enxerga.</p>
+
+    <div class="aviso">
+        <p><b>Antes de começar:</b></p>
+        <ul>
+            <li>Desligue o <b>modo noturno</b> ou filtro de luz azul. Ele muda as cores da tela inteira.</li>
+            <li>Use o brilho da tela no normal e evite luz forte batendo nela.</li>
+            <li>Isto <b>não é um diagnóstico</b>. Para confirmar daltonismo, procure um oftalmologista.</li>
+        </ul>
+    </div>
+
+    <fieldset>
+        <legend>Você sabe o seu tipo de daltonismo?</legend>
+        <label><input type="radio" name="tipo" value="protan"> protan (dificuldade com vermelhos)</label>
+        <label><input type="radio" name="tipo" value="deutan"> deutan (dificuldade com verdes)</label>
+        <label><input type="radio" name="tipo" value="tritan"> tritan (dificuldade com azuis e amarelos)</label>
+        <label><input type="radio" name="tipo" value="" checked> não sei (o teste tenta descobrir)</label>
+    </fieldset>
+
+    <button id="comecar">começar</button>
+    <p id="erro" class="erro" hidden></p>
+</section>
+
+<section id="teste" hidden>
+    <p id="etapa" class="etapa"></p>
+    <p id="pergunta" class="pergunta"></p>
+
+    <div class="trio">
+        <figure>
+            <canvas id="a"></canvas>
+            <button id="escolher-a">A</button>
+        </figure>
+        <figure class="original">
+            <canvas id="original"></canvas>
+            <figcaption>original</figcaption>
+        </figure>
+        <figure>
+            <canvas id="b"></canvas>
+            <button id="escolher-b">B</button>
+        </figure>
+    </div>
+
+    <p class="centro"><button id="terceira" class="secundario"></button></p>
+    <p class="dica">Teclado: <kbd>←</kbd> escolhe A, <kbd>→</kbd> escolhe B, <kbd>↓</kbd> ou espaço para a terceira opção.</p>
+</section>
+
+<section id="resultado" hidden>
+    <h2>Seu perfil</h2>
+    <dl>
+        <dt>tipo</dt>       <dd id="res-tipo"></dd>
+        <dt>modelo</dt>     <dd id="res-modelo"></dd>
+        <dt>severidade</dt> <dd id="res-severidade"></dd>
+    </dl>
+    <p id="res-nota" class="aviso" hidden></p>
+
+    <p>
+        <button id="baixar">baixar perfil (JSON)</button>
+        <button id="refazer" class="secundario">refazer o teste</button>
+    </p>
+
+    <details>
+        <summary>ver o conteúdo do perfil</summary>
+        <pre id="res-json"></pre>
+    </details>
+
+    <h2>Original e simulação com o seu perfil</h2>
+    <p>Em cada par, a original está à esquerda. Se o perfil estiver bom, os dois lados devem parecer iguais para você.</p>
+    <div id="galeria" class="galeria"></div>
+</section>
+
+</main>
+
+<footer>
+    <p><a href="https://github.com/saulopz/oby">código-fonte, créditos e referências</a></p>
+</footer>
+
+</body>
+</html>

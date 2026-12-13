@@ -25,7 +25,33 @@ oby/
 └── tests/  confere se o CLI e o oby.js dão o mesmo resultado
 ```
 
-Para rodar o teste (precisa de Python com Pillow e numpy, e de Node.js), com o CLI já compilado:
+## Calibração no navegador
+
+A pasta `web/` tem um teste que ajusta a simulação aos olhos de cada pessoa. A cada rodada aparecem a imagem original e duas versões, A e B, e a pessoa escolhe uma. São três etapas:
+
+1. **Tipo** (só para quem não sabe o seu): qual simulação, protan, deutan ou tritan, parece mais igual à original.
+2. **Modelo:** um torneio entre `brettel`, `vienot` e `machado`, com a mesma pergunta.
+3. **Severidade:** uma das imagens é cópia da original e a outra é simulada, e a pergunta é qual delas é diferente. Uma escada (*staircase*, método clássico da psicofísica) sobe a severidade quando a pessoa não vê diferença e desce quando vê. O resultado é a simulação mais forte que a pessoa ainda não distingue da original.
+
+A ideia por trás: se a simulação estiver certa para você, ela é indistinguível da original *para os seus olhos*, porque só remove o que você já não enxerga.
+
+No fim, a página gera um perfil em JSON, com o tipo, o modelo, a severidade e o registro de todas as escolhas.
+
+A interface é toda em cinza neutro, de propósito: cores em volta das imagens alteram a percepção das cores dentro delas.
+
+**Para rodar localmente**, a página precisa ser servida por HTTP (os módulos JavaScript não carregam direto do disco):
+
+```bash
+cd web && python3 -m http.server 8000
+```
+
+E abra `http://localhost:8000` no navegador.
+
+**Isto não é um diagnóstico.** A tela não é calibrada e a luz do ambiente interfere. Para confirmar daltonismo, procure um oftalmologista.
+
+## Testes
+
+Para conferir se o CLI e o `oby.js` dão o mesmo resultado (precisa de Python com Pillow e numpy, e de Node.js), com o CLI já compilado:
 
 ```bash
 python3 tests/compare.py
