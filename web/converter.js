@@ -13,11 +13,13 @@ const params = () => ({
     type: $('tipo').value,
     model: $('modelo').value,
     severity: Number($('severidade').value),
+    luminance: Number($('brilho').value),
 });
 
 function atualizar()
 {
     $('sev-valor').textContent = Number($('severidade').value).toFixed(2);
+    $('lum-valor').textContent = Number($('brilho').value).toFixed(2);
     if (!original) return;
     const p = params();
     const copia = new ImageData(new Uint8ClampedArray(original.data), original.width, original.height);
@@ -26,7 +28,7 @@ function atualizar()
     c.width = copia.width;
     c.height = copia.height;
     c.getContext('2d').putImageData(copia, 0, 0);
-    $('legenda').textContent = `${p.type}, ${p.model}, severidade ${p.severity.toFixed(2)}`;
+    $('legenda').textContent = `${p.type}, ${p.model}, severidade ${p.severity.toFixed(2)}, brilho ${p.luminance.toFixed(2)}`;
 }
 
 function aplicarPerfil(perfil)
@@ -36,6 +38,7 @@ function aplicarPerfil(perfil)
     $('tipo').value = perfil.type;
     $('modelo').value = perfil.model ?? 'brettel';
     $('severidade').value = perfil.severity ?? 1;
+    $('brilho').value = perfil.luminance ?? 1;  // perfis antigos não têm brilho
     const data = perfil.calibration?.date ? new Date(perfil.calibration.date).toLocaleString('pt-BR') : null;
     $('perfil-info').textContent = data ? `Perfil calibrado em ${data}.` : 'Perfil carregado.';
     atualizar();
@@ -68,7 +71,7 @@ $('perfil').onchange = async e => {
     }
 };
 
-for (const id of ['tipo', 'modelo', 'severidade'])
+for (const id of ['tipo', 'modelo', 'severidade', 'brilho'])
     $(id).oninput = atualizar;
 
 $('imagem').onchange = e => carregarImagem(e.target.files[0]);

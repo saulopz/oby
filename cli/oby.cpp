@@ -185,10 +185,18 @@ static Brettel vischeck(Deficiency d)
 
 // ------------------------------------------------------------- simulador
 
+// Luminância relativa (Rec. 709 / sRGB) de R, G e B em RGB linear
+static const Vec3 LUMA = {0.2126, 0.7152, 0.0722};
+
 class Simulator
 {
 public:
-    Simulator(Model model, Deficiency d, double severity) : srgb(model != Model::Vischeck)
+    // luminance: brilho percebido do canal ligado ao cone afetado (vermelho
+    // para protan, verde para deutan, azul para tritan). 1 = o modelo puro;
+    // menor que 1 escurece esses tons. Cinzas nunca mudam.
+    Simulator(Model model, Deficiency d, double severity, double luminance = 1.0)
+        : srgb(model != Model::Vischeck), canal((int)d),
+          brilho(1.0 + severity * (luminance - 1.0)) // severidade 0 = original
     {
         switch (model)
         {
@@ -217,13 +225,29 @@ public:
     {
         const Vec3 rgb = {toLinear[px[0]], toLinear[px[1]], toLinear[px[2]]};
         const double side = b.sep[0] * rgb[0] + b.sep[1] * rgb[1] + b.sep[2] * rgb[2];
-        const Vec3 out = mul(side >= 0 ? b.m1 : b.m2, rgb);
+        Vec3 out = mul(side >= 0 ? b.m1 : b.m2, rgb);
+
+        // Correção de brilho: a luminância percebida do original, com o peso
+        // do canal afetado multiplicado por 'brilho' (e normalizada para que o
+        // branco continue branco), dividida pela luminância padrão.
+        if (brilho != 1.0)
+        {
+            const double padrao = LUMA[0] * rgb[0] + LUMA[1] * rgb[1] + LUMA[2] * rgb[2];
+            if (padrao > 0)
+            {
+                const double w = LUMA[canal] * (brilho - 1.0);
+                const double fator = (padrao + w * rgb[canal]) / (1.0 + w) / padrao;
+                for (double &c : out) c *= fator;
+            }
+        }
         for (int i = 0; i < 3; i++)
             px[i] = (unsigned char)std::lround(encode(std::clamp(out[i], 0.0, 1.0)) * 255.0);
     }
 
 private:
     bool srgb;
+    int canal;
+    double brilho;
     Brettel b;
     double toLinear[256];
 
@@ -251,8 +275,10 @@ static void usage(const char *prog)
         "  -m, --model <modelo>    auto, brettel, vienot, machado,\n"
         "                          vischeck                            (padrão: auto)\n"
         "  -s, --severity <0..1>   1 = dicromacia; menor = anomalia    (padrão: 1)\n"
+        "  -l, --luminance <x>     brilho dos tons ligados ao cone\n"
+        "                          afetado, de 0.2 a 2; 1 = modelo puro (padrão: 1)\n"
         "  -p, --profile <perfil>  perfil JSON gerado pela calibração;\n"
-        "                          -t, -m e -s, se dados, têm prioridade\n"
+        "                          -t, -m, -s e -l, se dados, têm prioridade\n"
         "  -o, --output <arquivo>  nome da saída (PNG, JPG, BMP ou TGA)\n"
         "  -q, --quality <1..100>  qualidade do JPG                    (padrão: 95)\n"
         "  -h, --help              mostra esta ajuda\n\n"
@@ -291,10 +317,10 @@ struct Options
     string input, output, profile;
     std::vector<Deficiency> types = {Deficiency::Protan, Deficiency::Deutan, Deficiency::Tritan};
     Model model = Model::Auto;
-    double severity = 1.0;
+    double severity = 1.0, luminance = 1.0;
     int quality = 95;
     bool help = false;
-    bool hasType = false, hasModel = false, hasSeverity = false; // dados na linha de comando
+    bool hasType = false, hasModel = false, hasSeverity = false, hasLuminance = false; // dados na linha de comando
 };
 
 // Validação compartilhada pela linha de comando e pelo perfil
@@ -324,6 +350,15 @@ static bool setSeverity(Options &o, const string &v)
     o.severity = std::strtod(v.c_str(), &end);
     if (*end || v.empty() || o.severity < 0 || o.severity > 1)
         return fail("severidade deve estar entre 0 e 1");
+    return true;
+}
+
+static bool setLuminance(Options &o, const string &v)
+{
+    char *end;
+    o.luminance = std::strtod(v.c_str(), &end);
+    if (*end || v.empty() || o.luminance < 0.2 || o.luminance > 2)
+        return fail("brilho deve estar entre 0.2 e 2");
     return true;
 }
 
@@ -358,9 +393,11 @@ static bool loadProfile(Options &o)
     if (type.empty()) return fail(o.profile + " não parece um perfil do oby (falta \"type\")");
     if (!o.hasType && !setType(o, type)) return false;
 
-    const string model = jsonField(json, "model"), severity = jsonField(json, "severity");
+    const string model = jsonField(json, "model"), severity = jsonField(json, "severity"),
+                 luminance = jsonField(json, "luminance");
     if (!o.hasModel && !model.empty() && !setModel(o, model)) return false;
     if (!o.hasSeverity && !severity.empty() && !setSeverity(o, severity)) return false;
+    if (!o.hasLuminance && !luminance.empty() && !setLuminance(o, luminance)) return false;
     return true;
 }
 
@@ -405,6 +442,12 @@ static bool parse(int argc, char *argv[], Options &o)
             string v;
             if (!next(v) || !setSeverity(o, v)) return false;
             o.hasSeverity = true;
+        }
+        else if (arg == "-l" || arg == "--luminance")
+        {
+            string v;
+            if (!next(v) || !setLuminance(o, v)) return false;
+            o.hasLuminance = true;
         }
         else if (arg == "-p" || arg == "--profile")
         {
@@ -495,7 +538,7 @@ int main(int argc, char *argv[])
                       << " é pouco preciso para tritan; prefira brettel\n";
 
         std::copy(src, src + bytes, img.begin());
-        const Simulator sim(model, d, o.severity);
+        const Simulator sim(model, d, o.severity, o.luminance);
         for (size_t i = 0; i < bytes; i += 4)
             sim.apply(&img[i]); // alfa intacto
 
@@ -505,6 +548,8 @@ int main(int argc, char *argv[])
             out = base + "_" + NAME_DEF[(int)d] + "_" + NAME_MODEL[(int)model];
             if (o.severity < 1.0)
                 out += "_s" + std::to_string((int)std::lround(o.severity * 100));
+            if (o.luminance != 1.0)
+                out += "_l" + std::to_string((int)std::lround(o.luminance * 100));
             out += ext;
         }
 

@@ -7,6 +7,9 @@
  *   tipo        (só se a pessoa não souber) protan x deutan x tritan:
  *               qual simulação parece mais com a original?
  *   modelo      brettel x vienot x machado, mesma pergunta
+ *   brilho      só imagens com a cor afetada (vermelho, no protan): duas
+ *               simulações que diferem no brilho dessa cor; qual parece
+ *               mais igual à original? Uma busca vai estreitando o valor.
  *   severidade  uma das imagens é cópia da original, a outra é simulada:
  *               qual é diferente? Uma escada (staircase) encontra a
  *               simulação mais forte que a pessoa não distingue da original.
@@ -16,8 +19,14 @@ import { carta, grafico } from './geradas.js';
 
 const FOTOS = ['morangos', 'flores_vermelhas', 'cataventos', 'flor_malva', 'lavanda',
                'morango_silvestre', 'crepusculo', 'uvas_verdes', 'maos'];
+// Imagens com bastante da cor ligada ao cone afetado (etapa de brilho)
+const COM_A_COR = {
+    protan: ['morangos', 'flores_vermelhas', 'flor_malva', 'cataventos', 'morango_silvestre', 'carta'],
+    deutan: ['flores_vermelhas', 'morango_silvestre', 'uvas_verdes', 'cataventos', 'carta', 'grafico'],
+    tritan: ['crepusculo', 'lavanda', 'cataventos', 'carta', 'grafico'],
+};
 const LARGURA = 480;              // as imagens são reduzidas para caber lado a lado
-const PASSOS_SEVERIDADE = 10;
+const PASSOS_SEVERIDADE = 12;
 
 const $ = id => document.getElementById(id);
 
@@ -117,9 +126,42 @@ function torneio({ opcoes, repeticoes, params, pergunta, terceira })
     };
 }
 
+// Busca: estreita um intervalo comparando dois valores a cada rodada
+// (a um terço e a dois terços); a parte do lado perdedor é descartada.
+// O resultado é o meio do intervalo que sobrou.
+function busca({ lo, hi, passos, params, pergunta, terceira })
+{
+    let feitas = 0, atual = null;
+    const anteriores = [];
+
+    return {
+        pergunta, terceira, total: passos,
+        proxima() {
+            if (feitas++ >= passos) return null;
+            const baixo = lo + (hi - lo) / 3, alto = lo + 2 * (hi - lo) / 3;
+            atual = Math.random() < 0.5 ? [baixo, alto] : [alto, baixo];
+            const r = v => Math.round(v * 1000) / 1000;
+            return { a: params(atual[0]), b: params(atual[1]), rotulo: atual.map(r) };
+        },
+        responder(escolha) {
+            anteriores.push({ lo, hi, atual });
+            const [baixo, alto] = [Math.min(...atual), Math.max(...atual)];
+            const escolhido = { a: atual[0], b: atual[1] }[escolha];
+            // "não vejo diferença" não traz informação: o intervalo fica como está
+            if (escolhido === baixo) hi = alto;
+            else if (escolhido === alto) lo = baixo;
+        },
+        desfazer() {
+            feitas--;
+            ({ lo, hi, atual } = anteriores.pop());
+        },
+        resultado: () => Math.round(100 * (lo + hi) / 2) / 100,
+    };
+}
+
 // Escada: acertou qual é a diferente, a severidade desce; senão, sobe.
 // O passo cai pela metade a cada inversão de direção.
-function escada({ type, model })
+function escada({ type, model, luminance })
 {
     let s = 0.5, passo = 0.25, direcao = 0, feitas = 0, atual = null;
     const historico = [], anteriores = [];
@@ -131,7 +173,7 @@ function escada({ type, model })
         proxima() {
             if (feitas++ >= PASSOS_SEVERIDADE) return null;
             const simuladaEmA = Math.random() < 0.5;
-            const sim = { type, model, severity: s };
+            const sim = { type, model, severity: s, luminance };
             atual = simuladaEmA ? 'a' : 'b';
             return simuladaEmA ? { a: sim, b: null, rotulo: [s, 'original'] }
                                : { a: null, b: sim, rotulo: ['original', s] };
@@ -160,7 +202,7 @@ function escada({ type, model })
 
 // ---------------------------------------------------------------- interface
 
-let imagens = [], fila = [], registro = [];
+let imagens = [], registro = [];
 
 function mostrar(secao)
 {
@@ -186,8 +228,10 @@ function desenhar(canvas, pixels)
 }
 
 // Roda uma etapa até o fim; devolve a etapa para leitura do resultado.
-function rodar(etapa, titulo)
+function rodar(etapa, titulo, nomes = null)
 {
+    const lista = nomes ? imagens.filter(i => nomes.includes(i.nome)) : imagens;
+    let fila = [];
     return new Promise(fim => {
         let tentativa = null, imagem = null;
         const mostradas = []; // tentativas já respondidas nesta etapa, para voltar
@@ -217,7 +261,7 @@ function rodar(etapa, titulo)
         const avancar = () => {
             tentativa = etapa.proxima();
             if (tentativa) {
-                if (!fila.length) fila = embaralhar(imagens);
+                if (!fila.length) fila = embaralhar(lista);
                 imagem = fila.shift();
             }
             exibir();
@@ -299,11 +343,23 @@ async function calibrar(tipoInformado)
         '<b>Atenção: a pergunta muda.</b> Agora uma das duas é cópia exata da original, ' +
         'e a outra foi alterada. Escolha a que é <b>diferente</b>. ' +
         'Se não vir diferença nenhuma, use "não vejo diferença": não chute.');
-    const s = await rodar(escada({ type, model }), 'Severidade');
+    await explicar('Etapa: brilho',
+        'Agora só aparecem imagens com a cor que o seu tipo de daltonismo afeta. ' +
+        'A e B diferem apenas no <b>brilho</b> dessa cor. ' +
+        'Escolha a que parece <b>mais igual</b> à original.');
+    const l = await rodar(busca({
+        lo: 0.2, hi: 1.2, passos: 7,
+        params: v => ({ type, model, luminance: v }),
+        pergunta: 'Qual das duas parece <b>mais igual</b> à original?',
+        terceira: 'não vejo diferença',
+    }), 'Brilho', COM_A_COR[type]);
+    const luminance = l.resultado();
+
+    const s = await rodar(escada({ type, model, luminance }), 'Severidade');
 
     terminar({
         oby: 1,
-        type, model, severity: s.resultado(),
+        type, model, severity: s.resultado(), luminance,
         calibration: {
             date: new Date().toISOString(),
             typeInformed: Boolean(tipoInformado),
@@ -324,6 +380,7 @@ function terminar(perfil, nota)
     $('res-tipo').textContent = NOMES[perfil.type] + (nota ? ', indício fraco' : '');
     $('res-modelo').textContent = perfil.model;
     $('res-severidade').textContent = perfil.severity.toFixed(2);
+    $('res-brilho').textContent = perfil.luminance.toFixed(2);
     $('res-nota').textContent = nota;
     $('res-nota').hidden = !nota;
     $('res-json').textContent = JSON.stringify({ ...perfil, calibration: { ...perfil.calibration, choices: '…' } }, null, 2);
@@ -341,7 +398,8 @@ function terminar(perfil, nota)
     };
 
     // Demonstração: a original e o seu perfil, lado a lado, em todas as imagens
-    const params = { type: perfil.type, model: perfil.model, severity: perfil.severity };
+    const params = { type: perfil.type, model: perfil.model,
+                     severity: perfil.severity, luminance: perfil.luminance };
     const galeria = $('galeria');
     galeria.replaceChildren();
     for (const { pixels } of imagens) {

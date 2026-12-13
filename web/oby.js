@@ -154,11 +154,20 @@ export function resolve(model, type, severity)
 }
 
 // Devolve uma função que aplica a simulação num buffer RGBA, no lugar.
-export function simulator({ type, model = 'auto', severity = 1 })
+// Luminância relativa (Rec. 709 / sRGB) de R, G e B em RGB linear
+const LUMA = [0.2126, 0.7152, 0.0722];
+
+// luminance: brilho percebido do canal ligado ao cone afetado (vermelho para
+// protan, verde para deutan, azul para tritan). 1 = o modelo puro; menor que 1
+// escurece esses tons. Cinzas nunca mudam.
+export function simulator({ type, model = 'auto', severity = 1, luminance = 1 })
 {
     if (!TYPES.includes(type)) throw new Error(`tipo inválido: ${type}`);
     if (!MODELS.includes(model)) throw new Error(`modelo inválido: ${model}`);
     if (!(severity >= 0 && severity <= 1)) throw new Error('severidade deve estar entre 0 e 1');
+    if (!(luminance >= 0.2 && luminance <= 2)) throw new Error('brilho deve estar entre 0.2 e 2');
+    const canal = TYPES.indexOf(type);
+    const brilho = 1 + severity * (luminance - 1); // severidade 0 = original
     model = resolve(model, type, severity);
 
     let b;
@@ -184,12 +193,22 @@ export function simulator({ type, model = 'auto', severity = 1 })
     const encode = srgb ? srgbEncode : Math.sqrt;
     const toLinear = Float64Array.from({ length: 256 }, (_, i) => decode(i / 255));
 
+    const w = LUMA[canal] * (brilho - 1);
+
     return function apply(px) {
         for (let i = 0; i < px.length; i += 4) {
             const r = toLinear[px[i]], g = toLinear[px[i + 1]], bl = toLinear[px[i + 2]];
             const m = sep[0] * r + sep[1] * g + sep[2] * bl >= 0 ? m1 : m2;
+
+            // Correção de brilho: luminância percebida do original (peso do
+            // canal afetado ajustado, branco continua branco) / luminância padrão
+            let fator = 1;
+            if (brilho !== 1) {
+                const padrao = LUMA[0] * r + LUMA[1] * g + LUMA[2] * bl;
+                if (padrao > 0) fator = (padrao + w * [r, g, bl][canal]) / (1 + w) / padrao;
+            }
             for (let c = 0; c < 3; c++) {
-                const v = Math.min(Math.max(m[3 * c] * r + m[3 * c + 1] * g + m[3 * c + 2] * bl, 0), 1);
+                const v = Math.min(Math.max(fator * (m[3 * c] * r + m[3 * c + 1] * g + m[3 * c + 2] * bl), 0), 1);
                 px[i + c] = Math.round(encode(v) * 255);
             }
         }

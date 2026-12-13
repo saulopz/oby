@@ -27,11 +27,12 @@ oby/
 
 ## Calibração no navegador
 
-A pasta `web/` tem um teste que ajusta a simulação aos olhos de cada pessoa. A cada rodada aparecem a imagem original e duas versões, A e B, e a pessoa escolhe uma. São três etapas:
+A pasta `web/` tem um teste que ajusta a simulação aos olhos de cada pessoa. A cada rodada aparecem a imagem original e duas versões, A e B, e a pessoa escolhe uma. São quatro etapas:
 
 1. **Tipo** (só para quem não sabe o seu): qual simulação, protan, deutan ou tritan, parece mais igual à original.
 2. **Modelo:** um torneio entre `brettel`, `vienot` e `machado`, com a mesma pergunta.
-3. **Severidade:** uma das imagens é cópia da original e a outra é simulada, e a pergunta é qual delas é diferente. Uma escada (*staircase*, método clássico da psicofísica) sobe a severidade quando a pessoa não vê diferença e desce quando vê. O resultado é a simulação mais forte que a pessoa ainda não distingue da original.
+3. **Brilho:** só com imagens que têm bastante da cor ligada ao cone afetado (vermelho para protan, verde para deutan, azul para tritan). A e B diferem apenas no brilho dessa cor, e uma busca vai estreitando o valor que deixa a simulação mais igual à original.
+4. **Severidade:** uma das imagens é cópia da original e a outra é simulada, e a pergunta é qual delas é diferente. Uma escada (*staircase*, método clássico da psicofísica) sobe a severidade quando a pessoa não vê diferença e desce quando vê. O resultado é a simulação mais forte que a pessoa ainda não distingue da original.
 
 A ideia por trás: se a simulação estiver certa para você, ela é indistinguível da original *para os seus olhos*, porque só remove o que você já não enxerga.
 
@@ -100,6 +101,14 @@ O **Machado 2009** é diferente: em vez de remover um cone, ele desloca o pico d
 
 O **Vischeck** é o Brettel 1997 com as constantes originais do Vischeck (também usadas no filtro do GIMP): uma matriz RGB→LMS calibrada para um monitor CRT específico e gama 2.0 no lugar da curva sRGB. Está aqui por compatibilidade e comparação; para uso normal, prefira `brettel`.
 
+### Brilho
+
+Os modelos de projeção preservam a resposta dos cones que a pessoa tem, mas o brilho percebido de algumas cores pode não bater com o de cada pessoa. Na prática, um protanope pode ver os vermelhos mais escuros do que o modelo prevê.
+
+O parâmetro de brilho (`-l`, ou `luminance` no perfil) corrige isso: multiplica o peso da cor ligada ao cone afetado na luminância de cada pixel. Com 1, a simulação é o modelo puro. Abaixo de 1, esses tons ficam mais escuros; acima, mais claros. Cinzas, branco e preto nunca mudam.
+
+É um ajuste empírico, medido na calibração, e não parte dos modelos originais.
+
 O canal alfa (transparência) é sempre preservado.
 
 ## Compilação
@@ -135,6 +144,7 @@ oby <imagem> [opções]
 | `-t`, `--type` | `protan`, `deutan`, `tritan` ou `all` (aceita `p`, `d`, `t`) | `all` |
 | `-m`, `--model` | `auto`, `brettel`, `vienot`, `machado`, `vischeck` | `auto` |
 | `-s`, `--severity` | número de 0 a 1 | `1` |
+| `-l`, `--luminance` | brilho da cor ligada ao cone afetado, de 0.2 a 2 (ver abaixo) | `1` |
 | `-p`, `--profile` | perfil JSON gerado pela calibração | |
 | `-o`, `--output` | arquivo de saída (PNG, JPG, BMP ou TGA) | automático |
 | `-q`, `--quality` | qualidade do JPG, de 1 a 100 | `95` |
