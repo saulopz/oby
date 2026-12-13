@@ -37,6 +37,8 @@ A ideia por trás: se a simulação estiver certa para você, ela é indistingu�
 
 No fim, a página gera um perfil em JSON, com o tipo, o modelo, a severidade e o registro de todas as escolhas.
 
+A página `converter.html` aplica um perfil (ou parâmetros escolhidos à mão) a qualquer imagem: você carrega o JSON e a imagem, compara a original com a simulada e baixa o resultado. A imagem é processada no próprio navegador e não é enviada para lugar nenhum.
+
 A interface é toda em cinza neutro, de propósito: cores em volta das imagens alteram a percepção das cores dentro delas.
 
 **Para rodar localmente**, a página precisa ser servida por HTTP (os módulos JavaScript não carregam direto do disco):

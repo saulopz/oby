@@ -17,6 +17,7 @@
 
 body { margin: 0; }
 [hidden] { display: none !important; }
+input { accent-color: var(--texto); }
 
 header, main, footer {
     max-width: 1560px;
@@ -106,3 +107,18 @@ pre {
 footer { padding: 32px 24px; color: var(--suave); }
 
 #fim-etapa { text-align: center; }
+
+/* conversor */
+.largo { max-width: none; }
+.dica-esq { color: var(--suave); font-size: 0.9rem; }
+.controles { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; }
+.controles label { display: flex; flex-direction: column; }
+select, input[type=range] { font: inherit; min-width: 180px; }
+select { padding: 6px; background: var(--painel); color: var(--texto); border: 1px solid var(--borda); }
+.soltar { border: 2px dashed var(--borda); padding: 24px; text-align: center; }
+.soltar.sobre { border-style: solid; background: var(--painel); }
+.botao-arquivo { text-decoration: underline; cursor: pointer; }
+.par { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.par figure { margin: 0; text-align: center; }
+.par canvas { width: 100%; height: auto; }
+.par figcaption { color: var(--suave); padding-top: 6px; }

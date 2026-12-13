@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oby: converter imagem</title>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="converter.js"></script>
+</head>
+<body>
+
+<header>
+    <h1>oby</h1>
+    <p>converter uma imagem com o seu perfil</p>
+</header>
+
+<main>
+<section>
+    <p>A imagem é processada no seu próprio navegador e não é enviada para lugar nenhum.</p>
+
+    <fieldset>
+        <legend>1. Perfil</legend>
+        <p><label>Carregar perfil (JSON): <input type="file" id="perfil" accept=".json,application/json"></label></p>
+        <p id="perfil-info" class="dica-esq"></p>
+
+        <div class="controles">
+            <label>tipo
+                <select id="tipo">
+                    <option value="protan">protan</option>
+                    <option value="deutan">deutan</option>
+                    <option value="tritan">tritan</option>
+                </select>
+            </label>
+            <label>modelo
+                <select id="modelo">
+                    <option value="brettel">brettel</option>
+                    <option value="vienot">vienot</option>
+                    <option value="machado">machado</option>
+                    <option value="vischeck">vischeck</option>
+                </select>
+            </label>
+            <label>severidade <output id="sev-valor">1.00</output>
+                <input type="range" id="severidade" min="0" max="1" step="0.01" value="1">
+            </label>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>2. Imagem</legend>
+        <div id="soltar" class="soltar">
+            <p>Arraste uma imagem para cá, ou
+            <label class="botao-arquivo">escolha um arquivo<input type="file" id="imagem" accept="image/*" hidden></label></p>
+        </div>
+    </fieldset>
+</section>
+
+<section id="saida" class="largo" hidden>
+    <div class="par">
+        <figure><canvas id="original"></canvas><figcaption>original</figcaption></figure>
+        <figure><canvas id="simulada"></canvas><figcaption id="legenda"></figcaption></figure>
+    </div>
+    <p class="centro"><button id="baixar">baixar imagem simulada (PNG)</button></p>
+</section>
+
+<p><a href="index.html">fazer a calibração</a></p>
+</main>
+
+<footer>
+    <p><a href="https://github.com/saulopz/oby">código-fonte, créditos e referências</a></p>
+</footer>
+
+</body>
+</html>

@@ -323,6 +323,9 @@ function terminar(perfil, nota)
     $('res-nota').hidden = !nota;
     $('res-json').textContent = JSON.stringify({ ...perfil, calibration: { ...perfil.calibration, choices: '…' } }, null, 2);
 
+    // Guarda para o conversor (converter.html) abrir já com este perfil
+    try { localStorage.setItem('oby-perfil', JSON.stringify(perfil)); } catch { /* sem armazenamento */ }
+
     $('baixar').onclick = () => {
         const blob = new Blob([JSON.stringify(perfil, null, 2) + '\n'], { type: 'application/json' });
         const link = document.createElement('a');
