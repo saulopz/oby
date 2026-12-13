@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * ajustes.js: tema (auto, claro, escuro) e tamanho do texto, lembrados
  * entre visitas. Carregado no <head> sem "defer", para aplicar as escolhas
  * antes de a página aparecer (sem piscar no tema errado).

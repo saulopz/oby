@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """
 Confere se o CLI (C++) e o oby.js dão o mesmo resultado.
 

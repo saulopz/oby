@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * converter.js: aplica um perfil (ou parâmetros escolhidos à mão) a uma
  * imagem da pessoa. Tudo acontece no navegador.
  */

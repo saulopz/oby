@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Aplica oby.js a um buffer RGBA bruto: lê da entrada padrão, escreve na saída.
 // Uso: node sim.mjs <tipo> <modelo> <severidade> < entrada.rgba > saida.rgba
 import { simulator } from '../web/oby.js';

@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * calibracao.js: teste de escolha forçada (A ou B) que gera o perfil.
  *
  * Etapas:

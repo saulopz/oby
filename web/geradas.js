@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * geradas.js: imagens de teste desenhadas em código (sem arquivo, sem licença).
  *
  *   carta(canvas)    carta de 24 cores, com os valores sRGB publicados pelo

@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * oby: simulação de deficiências na visão de cores (CVD).
  *
  * Modelos:

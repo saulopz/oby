@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * oby.js: simulação de deficiências na visão de cores (CVD).
  *
  * Espelho de cli/oby.cpp: mesmos modelos, mesmas constantes, mesmo resultado

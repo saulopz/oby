@@ -213,6 +213,22 @@ Simulação não é percepção. Alguns pontos para ter em mente:
 
 - NAVARRO, E. A. *Dicionário de tupi antigo: a língua indígena clássica do Brasil*. São Paulo: Global, 2013. Verbete *obyeté*, p. 355.
 
+## Licença
+
+Copyright (C) 2026 Saulo Popov Zambiasi.
+
+O código do oby é software livre: você pode redistribuí-lo e modificá-lo sob os termos da **GNU General Public License, versão 3** ou (a seu critério) qualquer versão posterior. O texto completo está em [`LICENSE`](LICENSE).
+
+Em resumo: qualquer pessoa pode usar, estudar, modificar e distribuir o oby, desde que as versões distribuídas continuem livres, sob a mesma licença.
+
+Partes de terceiros mantêm as suas próprias licenças:
+
+- `cli/stb_image.h` e `cli/stb_image_write.h`: domínio público ou MIT, à escolha (Sean Barrett).
+- As fotos em `web/imagens/`: domínio público ou CC0 (ver [`web/imagens/CREDITOS.md`](web/imagens/CREDITOS.md)).
+- As constantes dos modelos são dados publicados pelos autores citados em **Créditos**.
+
+> *Information wants to be free.*
+
 ## Histórico
 
 Este programa começou como um porte para C++ de um simulador em Java (baseado nas constantes do Vischeck), obtido por descompilação. Depois foi revisado, corrigido e ampliado com os modelos modernos e a interface de linha de comando atual, e renomeado para *oby*.
