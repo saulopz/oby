@@ -1,0 +1,12 @@
+# binários e build
+cli/oby
+cli/build/
+
+# imagens geradas pelos testes
+*_protan_*.*
+*_deutan_*.*
+*_tritan_*.*
+
+# editores
+.directory
+*~
