@@ -21,7 +21,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -249,6 +251,8 @@ static void usage(const char *prog)
         "  -m, --model <modelo>    auto, brettel, vienot, machado,\n"
         "                          vischeck                            (padrão: auto)\n"
         "  -s, --severity <0..1>   1 = dicromacia; menor = anomalia    (padrão: 1)\n"
+        "  -p, --profile <perfil>  perfil JSON gerado pela calibração;\n"
+        "                          -t, -m e -s, se dados, têm prioridade\n"
         "  -o, --output <arquivo>  nome da saída (PNG, JPG, BMP ou TGA)\n"
         "  -q, --quality <1..100>  qualidade do JPG                    (padrão: 95)\n"
         "  -h, --help              mostra esta ajuda\n\n"
@@ -257,7 +261,8 @@ static void usage(const char *prog)
         "exemplos:\n"
         "  " << prog << " foto.png\n"
         "  " << prog << " foto.png --type protan --model brettel\n"
-        "  " << prog << " foto.jpg -t deutan -s 0.6 -o deutan60.jpg\n";
+        "  " << prog << " foto.jpg -t deutan -s 0.6 -o deutan60.jpg\n"
+        "  " << prog << " foto.png --profile meu-perfil.json\n";
 }
 
 static bool fail(const string &msg)
@@ -283,13 +288,81 @@ static string extension(const string &path)
 
 struct Options
 {
-    string input, output;
+    string input, output, profile;
     std::vector<Deficiency> types = {Deficiency::Protan, Deficiency::Deutan, Deficiency::Tritan};
     Model model = Model::Auto;
     double severity = 1.0;
     int quality = 95;
     bool help = false;
+    bool hasType = false, hasModel = false, hasSeverity = false; // dados na linha de comando
 };
+
+// Validação compartilhada pela linha de comando e pelo perfil
+
+static bool setType(Options &o, string v)
+{
+    v = lower(v);
+    if (v == "all")                                                o.types = {Deficiency::Protan, Deficiency::Deutan, Deficiency::Tritan};
+    else if (v == "p" || v == "protan" || v == "protanopia")       o.types = {Deficiency::Protan};
+    else if (v == "d" || v == "deutan" || v == "deuteranopia")     o.types = {Deficiency::Deutan};
+    else if (v == "t" || v == "tritan" || v == "tritanopia")       o.types = {Deficiency::Tritan};
+    else return fail("tipo inválido: " + v);
+    return true;
+}
+
+static bool setModel(Options &o, const string &v)
+{
+    auto it = std::find(std::begin(NAME_MODEL), std::end(NAME_MODEL), lower(v));
+    if (it == std::end(NAME_MODEL)) return fail("modelo inválido: " + v);
+    o.model = (Model)(it - std::begin(NAME_MODEL));
+    return true;
+}
+
+static bool setSeverity(Options &o, const string &v)
+{
+    char *end;
+    o.severity = std::strtod(v.c_str(), &end);
+    if (*end || v.empty() || o.severity < 0 || o.severity > 1)
+        return fail("severidade deve estar entre 0 e 1");
+    return true;
+}
+
+// Valor de um campo do perfil ("chave": "texto" ou "chave": número).
+// Basta para o formato simples do perfil; não é um leitor de JSON completo.
+static string jsonField(const string &json, const string &key)
+{
+    const size_t k = json.find('"' + key + '"');
+    if (k == string::npos) return "";
+    size_t i = json.find(':', k);
+    if (i == string::npos || (i = json.find_first_not_of(" \t\r\n", i + 1)) == string::npos)
+        return "";
+    if (json[i] == '"')
+    {
+        const size_t fim = json.find('"', i + 1);
+        return fim == string::npos ? "" : json.substr(i + 1, fim - i - 1);
+    }
+    const size_t fim = json.find_first_of(",}\r\n", i);
+    return json.substr(i, fim == string::npos ? string::npos : fim - i);
+}
+
+// Aplica o perfil nos campos que a linha de comando não definiu
+static bool loadProfile(Options &o)
+{
+    std::ifstream f(o.profile);
+    if (!f) return fail("não consegui abrir o perfil " + o.profile);
+    std::stringstream buffer;
+    buffer << f.rdbuf();
+    const string json = buffer.str();
+
+    const string type = jsonField(json, "type");
+    if (type.empty()) return fail(o.profile + " não parece um perfil do oby (falta \"type\")");
+    if (!o.hasType && !setType(o, type)) return false;
+
+    const string model = jsonField(json, "model"), severity = jsonField(json, "severity");
+    if (!o.hasModel && !model.empty() && !setModel(o, model)) return false;
+    if (!o.hasSeverity && !severity.empty() && !setSeverity(o, severity)) return false;
+    return true;
+}
 
 static bool parse(int argc, char *argv[], Options &o)
 {
@@ -318,30 +391,24 @@ static bool parse(int argc, char *argv[], Options &o)
         else if (arg == "-t" || arg == "--type")
         {
             string v;
-            if (!next(v)) return false;
-            v = lower(v);
-            if (v == "all") continue;
-            if (v == "p" || v == "protan" || v == "protanopia")       o.types = {Deficiency::Protan};
-            else if (v == "d" || v == "deutan" || v == "deuteranopia") o.types = {Deficiency::Deutan};
-            else if (v == "t" || v == "tritan" || v == "tritanopia")   o.types = {Deficiency::Tritan};
-            else return fail("tipo inválido: " + v);
+            if (!next(v) || !setType(o, v)) return false;
+            o.hasType = true;
         }
         else if (arg == "-m" || arg == "--model")
         {
             string v;
-            if (!next(v)) return false;
-            auto it = std::find(std::begin(NAME_MODEL), std::end(NAME_MODEL), lower(v));
-            if (it == std::end(NAME_MODEL)) return fail("modelo inválido: " + v);
-            o.model = (Model)(it - std::begin(NAME_MODEL));
+            if (!next(v) || !setModel(o, v)) return false;
+            o.hasModel = true;
         }
         else if (arg == "-s" || arg == "--severity")
         {
             string v;
-            if (!next(v)) return false;
-            char *end;
-            o.severity = std::strtod(v.c_str(), &end);
-            if (*end || v.empty() || o.severity < 0 || o.severity > 1)
-                return fail("severidade deve estar entre 0 e 1");
+            if (!next(v) || !setSeverity(o, v)) return false;
+            o.hasSeverity = true;
+        }
+        else if (arg == "-p" || arg == "--profile")
+        {
+            if (!next(o.profile)) return false;
         }
         else if (arg == "-q" || arg == "--quality")
         {
@@ -366,6 +433,8 @@ static bool parse(int argc, char *argv[], Options &o)
 
     if (o.input.empty())
         return fail("falta a imagem de entrada");
+    if (!o.profile.empty() && !loadProfile(o))
+        return false;
     if (!o.output.empty() && o.types.size() > 1)
         return fail("--output exige um único --type");
     return true;

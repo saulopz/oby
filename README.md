@@ -135,6 +135,7 @@ oby <imagem> [opções]
 | `-t`, `--type` | `protan`, `deutan`, `tritan` ou `all` (aceita `p`, `d`, `t`) | `all` |
 | `-m`, `--model` | `auto`, `brettel`, `vienot`, `machado`, `vischeck` | `auto` |
 | `-s`, `--severity` | número de 0 a 1 | `1` |
+| `-p`, `--profile` | perfil JSON gerado pela calibração | |
 | `-o`, `--output` | arquivo de saída (PNG, JPG, BMP ou TGA) | automático |
 | `-q`, `--quality` | qualidade do JPG, de 1 a 100 | `95` |
 | `-h`, `--help` | mostra a ajuda | |
@@ -167,6 +168,18 @@ Deuteranomalia moderada, com nome de saída escolhido:
 
 ```bash
 oby foto.jpg -t deutan -s 0.6 -o deutan60.jpg
+```
+
+Usar o perfil da calibração (tipo, modelo e severidade vêm do arquivo):
+
+```bash
+oby foto.png --profile meu-perfil.json
+```
+
+O que for dado na linha de comando tem prioridade sobre o perfil. Por exemplo, o perfil com severidade 1:
+
+```bash
+oby foto.png --profile meu-perfil.json -s 1
 ```
 
 Comparar todos os modelos para protan:
