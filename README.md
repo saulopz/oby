@@ -19,7 +19,16 @@ Fonte: NAVARRO, E. A. *Dicionário de tupi antigo: a língua indígena clássica
 ```
 oby/
 ├── cli/    programa de linha de comando em C++ (este README descreve o uso)
-└── web/    calibração visual no navegador (em desenvolvimento)
+├── web/    calibração visual no navegador (em desenvolvimento)
+│   ├── oby.js      os mesmos modelos do CLI, em JavaScript
+│   └── imagens/    fotos de teste em domínio público
+└── tests/  confere se o CLI e o oby.js dão o mesmo resultado
+```
+
+Para rodar o teste (precisa de Python com Pillow e numpy, e de Node.js), com o CLI já compilado:
+
+```bash
+python3 tests/compare.py
 ```
 
 ## Tipos de deficiência
